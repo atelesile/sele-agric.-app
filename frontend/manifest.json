@@ -1,0 +1,18 @@
+{
+  "name": "Fieldwise Farm Companion",
+  "short_name": "Fieldwise",
+  "description": "Offline-first farm measurements, GPS field walks, crop planning, and local weather.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6ef",
+  "theme_color": "#183c2b",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23183c2b'/%3E%3Cpath d='M96 150V76m0 41c-50 4-53-44-53-44s46-7 53 44m0-21c0-48 53-54 53-54s7 50-53 75' fill='none' stroke='%23c9ef74' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

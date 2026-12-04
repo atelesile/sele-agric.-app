@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#183c2b">
+  <meta name="description" content="Offline-first farm measurements, GPS field walks, crop input planning, and local weather.">
+  <title>Fieldwise | Farm companion</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23183c2b'/%3E%3Cpath d='M32 50V26m0 12C16 39 15 24 15 24s15-2 17 14m0-7c0-15 17-17 17-17s2 16-17 24' fill='none' stroke='%23c9ef74' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Fieldwise home" data-view="home">
+        <span class="brand-mark" aria-hidden="true">F</span>
+        <span>fieldwise<span class="brand-period">.</span></span>
+      </a>
+      <div class="top-actions">
+        <span id="connection-status" class="connection"><i></i><span>Checking</span></span>
+        <button id="account-button" class="icon-button" type="button" aria-label="Account">↗</button>
+      </div>
+    </header>
+
+    <main id="main-content" tabindex="-1"></main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-view="home" type="button"><span>⌂</span>Home</button>
+      <button class="nav-item" data-view="measure" type="button"><span>↗</span>Measure</button>
+      <button class="nav-item" data-view="track" type="button"><span>⌁</span>Track</button>
+      <button class="nav-item" data-view="planner" type="button"><span>✳</span>Planner</button>
+      <button class="nav-item" data-view="fieldbook" type="button"><span>▤</span>Fieldbook</button>
+    </nav>
+  </div>
+
+  <dialog id="account-dialog" class="dialog">
+    <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close">×</button></form>
+    <div id="account-content"></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+
+node_modules/
+_site/
+supabase/.temp/
+supabase/.branches/
+
+__pycache__/
+*.py[cod]
+
+.DS_Store
+Thumbs.db
