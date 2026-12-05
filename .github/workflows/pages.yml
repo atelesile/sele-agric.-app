@@ -1,4 +1,4 @@
-name: Deploy Sele to GitHub Pages
+name: Deploy Sele Farm Companion to GitHub Pages
 
 on:
   push:

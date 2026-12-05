@@ -1,4 +1,4 @@
-const CACHE_NAME = "fieldwise-shell-v7";
+const CACHE_NAME = "fieldwise-shell-v8";
 const APP_BASE_PATH = new URL("./", self.location.href).pathname;
 const CONFIG_PATH = new URL("./config.js", self.location.href).pathname;
 const APP_SHELL = ["./index.html", "./styles.css", "./app.js", "./config.js", "./manifest.json"];

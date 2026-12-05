@@ -1,6 +1,6 @@
-# Sele
+# Sele Farm Companion
 
-Sele is a mobile-first, offline-capable farm fieldwork app. The current starter release focuses on field measurements, row spacing, crop input arithmetic, a local fieldbook, weather/daylight, and optional Supabase sync.
+Sele Farm Companion is a mobile-first, offline-capable farm fieldwork app. The current starter release focuses on field measurements, row spacing, crop input arithmetic, a local fieldbook, weather/daylight, and optional Supabase sync.
 
 ## Run locally
 
@@ -36,7 +36,7 @@ For a new service using the Blueprint, choose **New → Blueprint** and connect 
    git init -b main
    git add .
    git status
-   git commit -m "Initial Sele app"
+   git commit -m "Initial Sele Farm Companion app"
    git remote add origin https://github.com/YOUR_USERNAME/repo.git
    git push -u origin main
    ```
@@ -48,7 +48,7 @@ For a new service using the Blueprint, choose **New → Blueprint** and connect 
    git config --global user.email "you@example.com"
    ```
 3. In the GitHub repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-4. Check the **Actions** tab for the `Deploy Sele to GitHub Pages` workflow. Once it succeeds, the site URL is `https://YOUR_USERNAME.github.io/repo/`.
+4. Check the **Actions** tab for the `Deploy Sele Farm Companion to GitHub Pages` workflow. Once it succeeds, the site URL is `https://YOUR_USERNAME.github.io/repo/`.
 
 The workflow publishes `frontend` on relevant pushes to `main` or when manually run. The service worker caches the app shell; field records and the last downloaded forecast are saved in browser storage when offline.
 
