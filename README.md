@@ -12,6 +12,21 @@ python -m http.server 8000 --directory frontend
 
 Open `http://localhost:8000`. GPS and service-worker support require localhost or HTTPS. Stop the local server with **Ctrl+C**.
 
+## Deploy to Render
+
+This app is a static site. Render should publish the `frontend` directory, where the app's `index.html` is located. A Render Blueprint configuration is included in [`render.yaml`](./render.yaml). The repository root also includes a small redirect page as a fallback if an existing Render service publishes the repository root.
+
+For an existing Render service, open its **Settings** and confirm:
+
+- The service type is **Static Site**, not **Web Service**.
+- The deploy branch is `main`.
+- The build command is `echo "No build step required"`.
+- The publish directory is `frontend`.
+
+Save any changes and trigger a new deploy. If the deployment says it succeeded but the site still returns an error, use **Manual Deploy → Clear build cache & deploy**. Open the public `onrender.com` URL shown on the service page; with the correct publish directory, the app is served from `/`.
+
+For a new service using the Blueprint, choose **New → Blueprint** and connect this repository. For an existing service, adding `render.yaml` does not automatically change its dashboard settings; update the settings above or create/sync a Blueprint.
+
 ## Push to GitHub and deploy
 
 1. Create an empty **public** GitHub repository named `repo` under your account. Do not initialize it with a README, license, or `.gitignore`.
