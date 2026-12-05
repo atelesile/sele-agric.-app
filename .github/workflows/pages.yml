@@ -1,4 +1,4 @@
-name: Deploy Fieldwise to GitHub Pages
+name: Deploy Sele to GitHub Pages
 
 on:
   push:

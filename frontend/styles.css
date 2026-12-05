@@ -114,10 +114,19 @@ a { color: inherit; text-decoration: none; }
 .subsection-title small { color: var(--muted); font-size: 9px; line-height: 1.4; }
 .optional { margin-left: 4px; color: #8a9283; font-size: 8px; letter-spacing: .7px; }
 .field-hint { color: var(--muted); font-size: 10px; font-weight: 400; line-height: 1.45; }
-.gps-controls { display: flex; gap: 8px; }
-.gps-controls .button { flex: 1; padding-inline: 8px; font-size: 10px; }
+.gps-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gps-controls .button { min-width: 0; padding-inline: 8px; font-size: 10px; }
+.gps-controls .gps-close-button { grid-column: 1 / -1; }
 .gps-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 2px; border-radius: 99px; background: #e9eee2; }
 .gps-status { margin: 0; color: #788073; font-size: 10px; line-height: 1.5; }
+.gps-boundary-preview { min-height: 170px; display: grid; place-items: center; overflow: hidden; border: 1px solid #e7eadf; border-radius: 12px; background-image: linear-gradient(rgba(57,93,51,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(57,93,51,.035) 1px, transparent 1px); background-size: 20px 20px; }
+.gps-boundary-empty { max-width: 220px; padding: 18px; color: #899182; font-size: 10px; line-height: 1.5; text-align: center; }
+.gps-boundary-svg { width: 100%; height: 170px; }
+.gps-boundary-line { fill: none; stroke: #65934f; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.gps-boundary-line.closed { stroke: #467642; }
+.gps-boundary-start { fill: #183c2b; stroke: white; stroke-width: 2; }
+.gps-boundary-corner { fill: #c28a44; stroke: white; stroke-width: 1.5; }
+.gps-boundary-current { fill: #e98a48; stroke: white; stroke-width: 2; }
 
 .button { min-height: 42px; display: inline-flex; justify-content: center; align-items: center; gap: 9px; padding: 10px 15px; border: 0; border-radius: 10px; font-size: 12px; font-weight: 700; }
 .button-primary { background: var(--forest); color: white; }

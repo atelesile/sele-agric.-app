@@ -16,8 +16,11 @@
   let toastTimer;
   let gpsWatchId = null;
   let gpsPoints = [];
+  let gpsTracePoints = [];
+  let gpsCurrentPoint = null;
   let gpsAccuracy = null;
   let gpsCaptureIncomplete = false;
+  let gpsBoundaryClosed = false;
   let gpsBoundaryMessage = "";
   let movementWatchId = null;
   let movementTimerId = null;
@@ -177,6 +180,67 @@
       sum + distanceMetres(point, coordinates[(index + 1) % coordinates.length]), 0);
   }
 
+  function boundaryPreviewSvg() {
+    if (!gpsTracePoints.length) {
+      return `<div class="gps-boundary-empty">The perimeter line will appear here when the starting point is recorded.</div>`;
+    }
+    const trace = gpsTracePoints.slice();
+    const lastTracePoint = trace[trace.length - 1];
+    if (gpsCurrentPoint && distanceMetres(lastTracePoint, gpsCurrentPoint) >= 0.5) trace.push(gpsCurrentPoint);
+    if (gpsBoundaryClosed && gpsPoints.length >= 3) trace.push(gpsPoints[0]);
+
+    const origin = trace[0];
+    const cosine = Math.cos(origin.latitude * Math.PI / 180);
+    const projected = trace.map(point => ({
+      source: point,
+      x: (point.longitude - origin.longitude) * Math.PI / 180 * 6371008.8 * cosine,
+      y: (origin.latitude - point.latitude) * Math.PI / 180 * 6371008.8
+    }));
+    const minX = Math.min(...projected.map(point => point.x));
+    const maxX = Math.max(...projected.map(point => point.x));
+    const minY = Math.min(...projected.map(point => point.y));
+    const maxY = Math.max(...projected.map(point => point.y));
+    const width = 300;
+    const height = 170;
+    const margin = 20;
+    const scale = Math.min(
+      (width - margin * 2) / Math.max(maxX - minX, 1),
+      (height - margin * 2) / Math.max(maxY - minY, 1)
+    );
+    const offsetX = (width - (maxX - minX) * scale) / 2;
+    const offsetY = (height - (maxY - minY) * scale) / 2;
+    const mapPoint = point => ({
+      x: offsetX + (point.x - minX) * scale,
+      y: offsetY + (point.y - minY) * scale
+    });
+    const line = projected.map(point => {
+      const mapped = mapPoint(point);
+      return `${mapped.x.toFixed(1)},${mapped.y.toFixed(1)}`;
+    }).join(" ");
+    const start = mapPoint(projected[0]);
+    const corners = gpsPoints.map(point => {
+      const projectedPoint = {
+        x: (point.longitude - origin.longitude) * Math.PI / 180 * 6371008.8 * cosine,
+        y: (origin.latitude - point.latitude) * Math.PI / 180 * 6371008.8
+      };
+      return mapPoint(projectedPoint);
+    });
+    const cornerMarkers = corners.slice(1).map(point =>
+      `<circle class="gps-boundary-corner" cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="4"></circle>`).join("");
+    const currentPoint = gpsCurrentPoint
+      ? mapPoint({
+        x: (gpsCurrentPoint.longitude - origin.longitude) * Math.PI / 180 * 6371008.8 * cosine,
+        y: (origin.latitude - gpsCurrentPoint.latitude) * Math.PI / 180 * 6371008.8
+      })
+      : null;
+    return `<svg class="gps-boundary-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${gpsBoundaryClosed ? "Closed farm perimeter" : "Live farm perimeter trace"}">
+      <polyline class="gps-boundary-line${gpsBoundaryClosed ? " closed" : ""}" points="${line}"></polyline>
+      ${cornerMarkers}
+      <circle class="gps-boundary-start" cx="${start.x.toFixed(1)}" cy="${start.y.toFixed(1)}" r="6"></circle>
+      ${currentPoint ? `<circle class="gps-boundary-current" cx="${currentPoint.x.toFixed(1)}" cy="${currentPoint.y.toFixed(1)}" r="5"></circle>` : ""}
+    </svg>`;
+  }
+
   function areaFields(shape) {
     const field = (name, label, unit = "m") =>
       `<label>${label}<span class="input-wrap"><input name="${name}" type="number" min="0" step="any" required inputmode="decimal"><small>${unit}</small></span></label>`;
@@ -189,11 +253,12 @@
     const startLabel = gpsCaptureIncomplete ? "Continue perimeter walk" : "Start perimeter walk";
     const status = tracking
       ? gpsAccuracy === null
-        ? `Waiting for a GPS fix · ${gpsPoints.length} points captured`
-        : `Recording · ${gpsPoints.length} points · accuracy ±${formatNumber(gpsAccuracy, 1)} m${gpsAccuracy > 30 ? " (poor signal; wait for a better fix)" : ""}`
+        ? "Waiting for GPS to set the starting point…"
+        : `${gpsBoundaryMessage || (gpsPoints.length === 1 ? "Starting point saved. Walk to the first bend." : "Walk the perimeter and add a point at each bend.")} Accuracy ±${formatNumber(gpsAccuracy, 1)} m${gpsAccuracy > 30 ? " (poor signal; wait for a better fix)" : ""}`
       : gpsBoundaryMessage || "Start the GPS walk and follow the full perimeter, or enter at least 3 latitude,longitude points.";
-    return `<label class="full-width">GPS boundary points <span class="field-hint">Walk the complete perimeter and finish near your starting point. Keep this page open. Phone GPS is approximate.</span><textarea name="coordinates" rows="4" placeholder="GPS points appear here, or enter one latitude,longitude pair per line" ${tracking ? "disabled" : ""}>${escapeHtml(coordinates)}</textarea></label>
-      <div class="full-width gps-controls"><button class="button button-secondary" type="button" data-action="gps-start"${tracking ? " disabled" : ""}>${tracking ? "Recording GPS…" : startLabel}</button><button class="button button-secondary" type="button" data-action="gps-stop"${tracking ? "" : " disabled"}>Finish walk <span class="gps-count">${gpsPoints.length}</span></button></div>
+    return `<label class="full-width">Boundary corner points <span class="field-hint">The first GPS fix marks your start. Walk to each bend and tap Add corner. Return near the start and close the boundary. Keep this page open; phone GPS is approximate.</span><textarea name="coordinates" rows="4" placeholder="Corner coordinates will appear here, or enter one latitude,longitude pair per line" ${tracking ? "disabled" : ""}>${escapeHtml(coordinates)}</textarea></label>
+      <div class="full-width gps-controls"><button class="button button-secondary" type="button" data-action="gps-start"${tracking ? " disabled" : ""}>${tracking ? "Recording GPS…" : startLabel}</button><button class="button button-secondary" type="button" data-action="gps-corner"${tracking && gpsCurrentPoint ? "" : " disabled"}>Add corner (${gpsPoints.length})</button><button class="button button-secondary gps-close-button" type="button" data-action="gps-stop"${tracking ? "" : " disabled"}>Finish &amp; close boundary</button></div>
+      <div class="full-width gps-boundary-preview" aria-label="Perimeter drawing">${boundaryPreviewSvg()}</div>
       <p class="full-width gps-status" role="status" aria-live="polite">${escapeHtml(status)}</p>`;
   }
 
@@ -449,7 +514,12 @@
     }
     if (movementWatchId !== null) stopMovementTracking(false);
     const resume = gpsCaptureIncomplete && gpsPoints.length > 0;
-    if (!resume) gpsPoints = [];
+    if (!resume) {
+      gpsPoints = [];
+      gpsTracePoints = [];
+      gpsCurrentPoint = null;
+      gpsBoundaryClosed = false;
+    }
     gpsAccuracy = null;
     gpsCaptureIncomplete = false;
     gpsBoundaryMessage = "";
@@ -463,8 +533,13 @@
       }
       gpsAccuracy = Number.isFinite(accuracy) ? accuracy : null;
       const point = { latitude, longitude };
-      const previous = gpsPoints[gpsPoints.length - 1];
-      if (!previous || distanceMetres(previous, point) >= 2) gpsPoints.push(point);
+      gpsCurrentPoint = point;
+      if (!gpsPoints.length) gpsPoints.push(point);
+      const previousTracePoint = gpsTracePoints[gpsTracePoints.length - 1];
+      if (!previousTracePoint || distanceMetres(previousTracePoint, point) >= 2) gpsTracePoints.push(point);
+      if (gpsPoints.length === 1 && gpsTracePoints.length === 1) {
+        gpsBoundaryMessage = "Starting point saved. Walk to each bend and tap Add corner.";
+      }
       updateGpsControls();
     }, error => {
       const message = error.code === 1 ? "Location access was denied." : "Could not read GPS location. Try again outside.";
@@ -472,16 +547,31 @@
     }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 });
     updateGpsControls();
     notify(resume
-      ? `Continue the perimeter walk from your last point (${gpsPoints.length} captured).`
-      : "Walk the full farm perimeter. New GPS points replace coordinates already entered.");
+      ? `Continue the perimeter walk from the last saved location (${gpsPoints.length} corners saved).`
+      : "Starting a new GPS perimeter. The first fix marks the start and replaces any entered coordinates.");
+  }
+
+  function addGpsCorner() {
+    if (gpsWatchId === null || !gpsCurrentPoint || !gpsPoints.length) return;
+    const previousCorner = gpsPoints[gpsPoints.length - 1];
+    if (distanceMetres(previousCorner, gpsCurrentPoint) < 2) {
+      notify("Move at least 2 metres from the previous point before recording this corner.");
+      return;
+    }
+    gpsPoints.push({ ...gpsCurrentPoint });
+    gpsBoundaryMessage = `Corner ${gpsPoints.length} recorded. Continue to the next bend.`;
+    updateGpsControls();
+    notify(gpsBoundaryMessage);
   }
 
   function updateGpsControls() {
     const tracking = gpsWatchId !== null;
     const startButton = document.querySelector('[data-action="gps-start"]');
+    const cornerButton = document.querySelector('[data-action="gps-corner"]');
     const stopButton = document.querySelector('[data-action="gps-stop"]');
     const count = document.querySelector(".gps-count");
     const status = document.querySelector(".gps-status");
+    const preview = document.querySelector(".gps-boundary-preview");
     const coordinates = document.querySelector('[name="coordinates"]');
     const shape = document.querySelector("#shape-select");
     const submit = document.querySelector('#measure-form button[type="submit"]');
@@ -490,6 +580,10 @@
       startButton.textContent = tracking
         ? "Recording GPS…"
         : gpsCaptureIncomplete ? "Continue perimeter walk" : "Start perimeter walk";
+    }
+    if (cornerButton) {
+      cornerButton.disabled = !tracking || !gpsCurrentPoint || !gpsPoints.length;
+      cornerButton.textContent = `Add corner (${gpsPoints.length})`;
     }
     if (stopButton) stopButton.disabled = !tracking;
     if (count) count.textContent = String(gpsPoints.length);
@@ -501,13 +595,14 @@
     }
     if (shape) shape.disabled = tracking;
     if (submit) submit.disabled = tracking;
+    if (preview) preview.innerHTML = boundaryPreviewSvg();
     if (status) {
       status.textContent = tracking
         ? gpsAccuracy === null
-          ? `Waiting for a GPS fix · ${gpsPoints.length} points captured`
-          : `Recording · ${gpsPoints.length} points · accuracy ±${formatNumber(gpsAccuracy, 1)} m${gpsAccuracy > 30 ? " (poor signal; wait for a better fix)" : ""}`
+          ? "Waiting for GPS to set the starting point…"
+          : `${gpsBoundaryMessage || (gpsPoints.length === 1 ? "Starting point saved. Walk to the first bend." : "Walk the perimeter and add a point at each bend.")} Accuracy ±${formatNumber(gpsAccuracy, 1)} m${gpsAccuracy > 30 ? " (poor signal; wait for a better fix)" : ""}`
         : gpsBoundaryMessage || (gpsPoints.length >= 3
-          ? `${gpsPoints.length} points captured. Calculate the area when ready.`
+          ? `${gpsPoints.length} boundary points captured. Calculate the area when ready.`
           : "Start the GPS walk and follow the full perimeter, or enter at least 3 latitude,longitude points.");
     }
   }
@@ -519,15 +614,17 @@
       gpsBoundaryMessage = errorMessage;
       gpsCaptureIncomplete = gpsPoints.length > 0;
     } else if (gpsPoints.length >= 3) {
-      gpsBoundaryMessage = `${gpsPoints.length} points captured. The area closes back to your first point; calculate it when ready.`;
+      gpsBoundaryMessage = `Boundary closed to the starting point with ${gpsPoints.length} points. Calculate the area when ready.`;
       gpsCaptureIncomplete = false;
+      gpsBoundaryClosed = true;
     } else if (gpsPoints.length) {
-      gpsBoundaryMessage = `Only ${gpsPoints.length} GPS point${gpsPoints.length === 1 ? "" : "s"} captured. Continue the perimeter walk to add more.`;
+      gpsBoundaryMessage = `Only ${gpsPoints.length} boundary point${gpsPoints.length === 1 ? "" : "s"} saved. Continue the perimeter walk to add more.`;
       gpsCaptureIncomplete = true;
     } else {
       gpsBoundaryMessage = "No GPS points captured. Allow location access and try again outdoors.";
       gpsCaptureIncomplete = false;
     }
+    if (!gpsCaptureIncomplete && errorMessage) gpsBoundaryClosed = false;
     updateGpsControls();
     if (showToast) notify(gpsBoundaryMessage);
   }
@@ -991,6 +1088,7 @@
     switch (target.dataset.action) {
       case "weather": getWeather(); break;
       case "gps-start": beginGpsWalk(); break;
+      case "gps-corner": addGpsCorner(); break;
       case "gps-stop": stopGpsWalk(); break;
       case "track-start": startMovementTracking(false); break;
       case "track-resume": startMovementTracking(true); break;
@@ -1040,8 +1138,11 @@
   document.addEventListener("change", event => {
     if (event.target.id !== "shape-select") return;
     gpsPoints = [];
+    gpsTracePoints = [];
+    gpsCurrentPoint = null;
     gpsAccuracy = null;
     gpsCaptureIncomplete = false;
+    gpsBoundaryClosed = false;
     gpsBoundaryMessage = "";
     document.querySelector("#shape-fields").innerHTML = areaFields(event.target.value);
   });

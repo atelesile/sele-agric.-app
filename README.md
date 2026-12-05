@@ -48,7 +48,7 @@ For a new service using the Blueprint, choose **New → Blueprint** and connect 
    git config --global user.email "you@example.com"
    ```
 3. In the GitHub repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-4. Check the **Actions** tab for the `Deploy Fieldwise to GitHub Pages` workflow. Once it succeeds, the site URL is `https://YOUR_USERNAME.github.io/repo/`.
+4. Check the **Actions** tab for the `Deploy Sele to GitHub Pages` workflow. Once it succeeds, the site URL is `https://YOUR_USERNAME.github.io/repo/`.
 
 The workflow publishes `frontend` on relevant pushes to `main` or when manually run. The service worker caches the app shell; field records and the last downloaded forecast are saved in browser storage when offline.
 
@@ -56,7 +56,7 @@ The workflow publishes `frontend` on relevant pushes to `main` or when manually 
 
 - Rectangle, square, triangle, circle, and irregular polygon area calculations in square metres, hectares, and acres.
 - Optional row length, within-row spacing, and between-row spacing notes, with an estimated planting-position count when both spacings are supplied.
-- GPS boundary capture: select **Irregular / GPS boundary**, start the perimeter walk, allow location access, walk the full boundary, finish near the starting point, then calculate. At least three GPS points are required; the phone-based area is approximate and not survey-grade.
+- GPS boundary capture: select **Irregular / GPS boundary** and start the walk. The first GPS fix is the start; tap **Add corner** at each bend. A live line follows the walk. Return near the start, tap **Finish & close boundary**, then calculate. At least three corner points are required; phone GPS area is approximate and not survey-grade.
 - GPS field-walk tracking with distance, duration, route preview, recovery of unfinished drafts, and offline saving.
 - Seed, fertilizer, pesticide, nematicide, herbicide, fungicide, and expected-yield quantity calculations. Enter the rate from the applicable product label or trusted local recommendation; the app does not recommend chemical rates.
 - Current conditions, a seven-day forecast, UV index, sunshine duration, sunrise, and sunset from Open-Meteo when online and location is available.
