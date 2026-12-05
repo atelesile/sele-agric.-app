@@ -26,7 +26,7 @@ a { color: inherit; text-decoration: none; }
 
 .topbar { height: 72px; display: flex; align-items: center; justify-content: space-between; }
 .brand { display: inline-flex; align-items: center; gap: 9px; font: 800 20px "Segoe UI", Arial, sans-serif; letter-spacing: -1px; color: var(--forest); }
-.brand-mark { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px 10px 10px 3px; background: var(--forest); color: var(--leaf); font: 800 17px "Segoe UI", Arial, sans-serif; }
+.brand-mark { width: 36px; height: 30px; flex: 0 0 36px; display: grid; place-items: center; border-radius: 10px 10px 10px 3px; background: var(--forest); color: var(--leaf); font: 800 10px "Segoe UI", Arial, sans-serif; letter-spacing: -.3px; }
 .brand-period { color: #8dbd4a; }
 .top-actions { display: flex; gap: 12px; align-items: center; }
 .connection { display: inline-flex; align-items: center; gap: 6px; color: #59715e; font-size: 11px; font-weight: 700; }
@@ -117,6 +117,7 @@ a { color: inherit; text-decoration: none; }
 .gps-controls { display: flex; gap: 8px; }
 .gps-controls .button { flex: 1; padding-inline: 8px; font-size: 10px; }
 .gps-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 2px; border-radius: 99px; background: #e9eee2; }
+.gps-status { margin: 0; color: #788073; font-size: 10px; line-height: 1.5; }
 
 .button { min-height: 42px; display: inline-flex; justify-content: center; align-items: center; gap: 9px; padding: 10px 15px; border: 0; border-radius: 10px; font-size: 12px; font-weight: 700; }
 .button-primary { background: var(--forest); color: white; }

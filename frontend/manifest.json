@@ -1,6 +1,6 @@
 {
-  "name": "Fieldwise Farm Companion",
-  "short_name": "Fieldwise",
+  "name": "Sele Farm Companion",
+  "short_name": "Sele",
   "description": "Offline-first farm measurements, GPS field walks, crop planning, and local weather.",
   "start_url": "./index.html",
   "scope": "./",

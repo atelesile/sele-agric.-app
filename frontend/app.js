@@ -16,6 +16,9 @@
   let toastTimer;
   let gpsWatchId = null;
   let gpsPoints = [];
+  let gpsAccuracy = null;
+  let gpsCaptureIncomplete = false;
+  let gpsBoundaryMessage = "";
   let movementWatchId = null;
   let movementTimerId = null;
   let movementDraft = loadMovementDraft();
@@ -181,8 +184,17 @@
     if (shape === "square") return field("side", "Side length");
     if (shape === "triangle") return field("base", "Base") + field("height", "Perpendicular height");
     if (shape === "circle") return field("radius", "Radius");
-    return `<label class="full-width">GPS boundary points <span class="field-hint">Walk the boundary using GPS, or enter one latitude,longitude pair per line (at least 3).</span><textarea name="coordinates" rows="4" placeholder="6.5244, 3.3792&#10;6.5248, 3.3796&#10;6.5240, 3.3801"></textarea></label>
-      <div class="full-width gps-controls"><button class="button button-secondary" type="button" data-action="gps-start">Start GPS walk</button><button class="button button-secondary" type="button" data-action="gps-stop">Finish GPS walk <span class="gps-count">${gpsPoints.length}</span></button></div>`;
+    const tracking = gpsWatchId !== null;
+    const coordinates = gpsPoints.map(point => `${point.latitude}, ${point.longitude}`).join("\n");
+    const startLabel = gpsCaptureIncomplete ? "Continue perimeter walk" : "Start perimeter walk";
+    const status = tracking
+      ? gpsAccuracy === null
+        ? `Waiting for a GPS fix · ${gpsPoints.length} points captured`
+        : `Recording · ${gpsPoints.length} points · accuracy ±${formatNumber(gpsAccuracy, 1)} m${gpsAccuracy > 30 ? " (poor signal; wait for a better fix)" : ""}`
+      : gpsBoundaryMessage || "Start the GPS walk and follow the full perimeter, or enter at least 3 latitude,longitude points.";
+    return `<label class="full-width">GPS boundary points <span class="field-hint">Walk the complete perimeter and finish near your starting point. Keep this page open. Phone GPS is approximate.</span><textarea name="coordinates" rows="4" placeholder="GPS points appear here, or enter one latitude,longitude pair per line" ${tracking ? "disabled" : ""}>${escapeHtml(coordinates)}</textarea></label>
+      <div class="full-width gps-controls"><button class="button button-secondary" type="button" data-action="gps-start"${tracking ? " disabled" : ""}>${tracking ? "Recording GPS…" : startLabel}</button><button class="button button-secondary" type="button" data-action="gps-stop"${tracking ? "" : " disabled"}>Finish walk <span class="gps-count">${gpsPoints.length}</span></button></div>
+      <p class="full-width gps-status" role="status" aria-live="polite">${escapeHtml(status)}</p>`;
   }
 
   function renderHome() {
@@ -223,7 +235,7 @@
   }
 
   function renderMeasure() {
-    return `<section class="page-intro"><p class="eyebrow">FIELD TOOLS · 01</p><h1>Measure your<br><span>field.</span></h1><p>Choose a shape, enter dimensions in metres, or walk an irregular boundary with GPS.</p></section>
+    return `<section class="page-intro"><p class="eyebrow">FIELD TOOLS · 01</p><h1>Measure your<br><span>field.</span></h1><p>Choose a shape, enter dimensions in metres, or walk the full field perimeter to capture GPS points.</p></section>
       <form id="measure-form" class="panel form-panel">
         <label>Field name<input name="title" type="text" maxlength="80" placeholder="e.g. North plot" required></label>
         <label>Field shape<select name="shape" id="shape-select"><option value="rectangle">Rectangle</option><option value="square">Square</option><option value="triangle">Triangle</option><option value="circle">Circle</option><option value="polygon">Irregular / GPS boundary</option></select></label>
@@ -353,6 +365,7 @@
       <strong>${formatNumber(result.areaHa, 3)} <small>ha</small></strong><div class="result-conversions"><span>${formatNumber(result.areaAcres, 3)} acres</span><span>${formatNumber(result.areaM2, 1)} m²</span></div>
       ${result.perimeterM ? `<div class="result-extra">Boundary length · <b>${formatNumber(result.perimeterM, 1)} m</b></div>` : ""}
       ${result.plantsInField ? `<div class="result-extra">Approx. <b>${formatNumber(result.plantsInField, 0)}</b> planting positions at your row spacing. Actual stand may vary.</div>` : ""}
+      ${result.shape === "polygon" ? `<div class="result-extra">Boundary area is an estimate based on GPS or entered coordinates. Phone GPS is not survey-grade.</div>` : ""}
       <button class="button button-light button-wide" type="button" data-view="planner">Plan inputs for this area <span>→</span></button></section>`;
   }
 
@@ -366,6 +379,7 @@
   }
 
   function handleMeasure(form) {
+    if (gpsWatchId !== null) throw new Error("Finish the perimeter walk before calculating the area.");
     const data = Object.fromEntries(new FormData(form).entries());
     const shape = data.shape;
     let coordinates = [];
@@ -393,7 +407,7 @@
       betweenRowCm: betweenRow || null,
       estimatedPlantingPositions: plantsInField || null
     });
-    measureResult = { areaM2, areaHa, areaAcres, perimeterM, plantsInField, saved: Boolean(record) };
+    measureResult = { shape, areaM2, areaHa, areaAcres, perimeterM, plantsInField, saved: Boolean(record) };
     renderMeasureResult(measureResult);
     notify(record ? "Field measurement saved on this device." : "Measurement calculated, but could not be saved.");
   }
@@ -420,40 +434,102 @@
   }
 
   function beginGpsWalk() {
+    if (gpsWatchId !== null) return;
     if (!navigator.geolocation) {
-      notify("GPS is not available in this browser.");
+      gpsBoundaryMessage = "GPS is not available in this browser.";
+      updateGpsControls();
+      notify(gpsBoundaryMessage);
       return;
     }
     if (!window.isSecureContext) {
-      notify("GPS needs a secure connection (HTTPS).");
+      gpsBoundaryMessage = "GPS needs a secure connection (HTTPS).";
+      updateGpsControls();
+      notify(gpsBoundaryMessage);
       return;
     }
     if (movementWatchId !== null) stopMovementTracking(false);
-    if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
-    gpsPoints = [];
-    notify("Walk around the field edge. Keep this page open while GPS records points.");
+    const resume = gpsCaptureIncomplete && gpsPoints.length > 0;
+    if (!resume) gpsPoints = [];
+    gpsAccuracy = null;
+    gpsCaptureIncomplete = false;
+    gpsBoundaryMessage = "";
     gpsWatchId = navigator.geolocation.watchPosition(position => {
-      const point = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      const { latitude, longitude, accuracy } = position.coords;
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+        Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+        gpsBoundaryMessage = "The device returned an invalid GPS position. Keep the page open and try again.";
+        updateGpsControls();
+        return;
+      }
+      gpsAccuracy = Number.isFinite(accuracy) ? accuracy : null;
+      const point = { latitude, longitude };
       const previous = gpsPoints[gpsPoints.length - 1];
       if (!previous || distanceMetres(previous, point) >= 2) gpsPoints.push(point);
-      const count = document.querySelector(".gps-count");
-      if (count) count.textContent = String(gpsPoints.length);
+      updateGpsControls();
     }, error => {
       const message = error.code === 1 ? "Location access was denied." : "Could not read GPS location. Try again outside.";
-      notify(message);
-      stopGpsWalk();
+      stopGpsWalk(message);
     }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 });
+    updateGpsControls();
+    notify(resume
+      ? `Continue the perimeter walk from your last point (${gpsPoints.length} captured).`
+      : "Walk the full farm perimeter. New GPS points replace coordinates already entered.");
   }
 
-  function stopGpsWalk() {
+  function updateGpsControls() {
+    const tracking = gpsWatchId !== null;
+    const startButton = document.querySelector('[data-action="gps-start"]');
+    const stopButton = document.querySelector('[data-action="gps-stop"]');
+    const count = document.querySelector(".gps-count");
+    const status = document.querySelector(".gps-status");
+    const coordinates = document.querySelector('[name="coordinates"]');
+    const shape = document.querySelector("#shape-select");
+    const submit = document.querySelector('#measure-form button[type="submit"]');
+    if (startButton) {
+      startButton.disabled = tracking;
+      startButton.textContent = tracking
+        ? "Recording GPS…"
+        : gpsCaptureIncomplete ? "Continue perimeter walk" : "Start perimeter walk";
+    }
+    if (stopButton) stopButton.disabled = !tracking;
+    if (count) count.textContent = String(gpsPoints.length);
+    if (coordinates) {
+      coordinates.disabled = tracking;
+      if (!tracking && gpsPoints.length) {
+        coordinates.value = gpsPoints.map(point => `${point.latitude}, ${point.longitude}`).join("\n");
+      }
+    }
+    if (shape) shape.disabled = tracking;
+    if (submit) submit.disabled = tracking;
+    if (status) {
+      status.textContent = tracking
+        ? gpsAccuracy === null
+          ? `Waiting for a GPS fix · ${gpsPoints.length} points captured`
+          : `Recording · ${gpsPoints.length} points · accuracy ±${formatNumber(gpsAccuracy, 1)} m${gpsAccuracy > 30 ? " (poor signal; wait for a better fix)" : ""}`
+        : gpsBoundaryMessage || (gpsPoints.length >= 3
+          ? `${gpsPoints.length} points captured. Calculate the area when ready.`
+          : "Start the GPS walk and follow the full perimeter, or enter at least 3 latitude,longitude points.");
+    }
+  }
+
+  function stopGpsWalk(errorMessage = "", showToast = true) {
     if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
     gpsWatchId = null;
-    const field = document.querySelector('[name="coordinates"]');
-    if (field && gpsPoints.length) field.value = gpsPoints.map(point => `${point.latitude},${point.longitude}`).join("\n");
-    const count = document.querySelector(".gps-count");
-    if (count) count.textContent = String(gpsPoints.length);
-    if (gpsPoints.length && gpsPoints.length < 3) notify("Keep walking the boundary: at least 3 GPS points are needed.");
-    else if (gpsPoints.length >= 3) notify(`${gpsPoints.length} boundary points captured. Calculate the area when ready.`);
+    if (errorMessage) {
+      gpsBoundaryMessage = errorMessage;
+      gpsCaptureIncomplete = gpsPoints.length > 0;
+    } else if (gpsPoints.length >= 3) {
+      gpsBoundaryMessage = `${gpsPoints.length} points captured. The area closes back to your first point; calculate it when ready.`;
+      gpsCaptureIncomplete = false;
+    } else if (gpsPoints.length) {
+      gpsBoundaryMessage = `Only ${gpsPoints.length} GPS point${gpsPoints.length === 1 ? "" : "s"} captured. Continue the perimeter walk to add more.`;
+      gpsCaptureIncomplete = true;
+    } else {
+      gpsBoundaryMessage = "No GPS points captured. Allow location access and try again outdoors.";
+      gpsCaptureIncomplete = false;
+    }
+    updateGpsControls();
+    if (showToast) notify(gpsBoundaryMessage);
   }
 
   function distanceMetres(first, second) {
@@ -724,7 +800,7 @@
   function renderAccount(message = "") {
     const content = document.querySelector("#account-content");
     if (auth && auth.access_token) {
-      content.innerHTML = `<p class="eyebrow">FIELDWISE ACCOUNT</p><h2>Sync your farmbook</h2><p class="dialog-copy">Signed in as <strong>${escapeHtml(auth.email || "your account")}</strong>.</p>
+      content.innerHTML = `<p class="eyebrow">SELE ACCOUNT</p><h2>Sync your farmbook</h2><p class="dialog-copy">Signed in as <strong>${escapeHtml(auth.email || "your account")}</strong>.</p>
         <div class="account-stat"><span>${visibleRecords().filter(record => !record.synced).length} records waiting to sync</span><span>🔒 Private to your account</span></div>
         <button class="button button-primary button-wide" type="button" data-action="sync">Sync records ↻</button>
         <button class="button button-secondary button-wide signout-button" type="button" data-action="signout">Sign out</button>`;
@@ -897,6 +973,13 @@
     if (!target) return;
     if (target.dataset.view) {
       event.preventDefault();
+      if (target.dataset.view !== view &&
+        (gpsWatchId !== null || (view === "measure" && gpsPoints.length && !measureResult))) {
+        notify(gpsWatchId !== null
+          ? "Finish the perimeter walk before changing screens."
+          : "Calculate this captured boundary before changing screens.");
+        return;
+      }
       view = target.dataset.view;
       measureResult = view === "measure" ? measureResult : null;
       plannerResult = view === "planner" ? plannerResult : null;
@@ -956,8 +1039,11 @@
   document.querySelector("#account-button").addEventListener("click", openAccount);
   document.addEventListener("change", event => {
     if (event.target.id !== "shape-select") return;
-    document.querySelector("#shape-fields").innerHTML = areaFields(event.target.value);
     gpsPoints = [];
+    gpsAccuracy = null;
+    gpsCaptureIncomplete = false;
+    gpsBoundaryMessage = "";
+    document.querySelector("#shape-fields").innerHTML = areaFields(event.target.value);
   });
   document.addEventListener("submit", event => {
     if (event.target.id === "measure-form") {
@@ -994,7 +1080,7 @@
     if (auth) syncRecords();
   });
   window.addEventListener("offline", updateConnection);
-  window.addEventListener("beforeunload", stopGpsWalk);
+  window.addEventListener("beforeunload", () => stopGpsWalk("", false));
   window.addEventListener("beforeunload", () => stopMovementTracking(false));
 
   render();

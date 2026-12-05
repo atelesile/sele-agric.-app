@@ -1,6 +1,6 @@
-# Fieldwise
+# Sele
 
-Fieldwise is a mobile-first, offline-capable farm fieldwork app. The current starter release focuses on field measurements, row spacing, crop input arithmetic, a local fieldbook, weather/daylight, and optional Supabase sync.
+Sele is a mobile-first, offline-capable farm fieldwork app. The current starter release focuses on field measurements, row spacing, crop input arithmetic, a local fieldbook, weather/daylight, and optional Supabase sync.
 
 ## Run locally
 
@@ -36,7 +36,7 @@ For a new service using the Blueprint, choose **New → Blueprint** and connect 
    git init -b main
    git add .
    git status
-   git commit -m "Initial Fieldwise app"
+   git commit -m "Initial Sele app"
    git remote add origin https://github.com/YOUR_USERNAME/repo.git
    git push -u origin main
    ```
@@ -56,7 +56,7 @@ The workflow publishes `frontend` on relevant pushes to `main` or when manually 
 
 - Rectangle, square, triangle, circle, and irregular polygon area calculations in square metres, hectares, and acres.
 - Optional row length, within-row spacing, and between-row spacing notes, with an estimated planting-position count when both spacings are supplied.
-- GPS boundary capture (requires device location permission) with approximate area and boundary length.
+- GPS boundary capture: select **Irregular / GPS boundary**, start the perimeter walk, allow location access, walk the full boundary, finish near the starting point, then calculate. At least three GPS points are required; the phone-based area is approximate and not survey-grade.
 - GPS field-walk tracking with distance, duration, route preview, recovery of unfinished drafts, and offline saving.
 - Seed, fertilizer, pesticide, nematicide, herbicide, fungicide, and expected-yield quantity calculations. Enter the rate from the applicable product label or trusted local recommendation; the app does not recommend chemical rates.
 - Current conditions, a seven-day forecast, UV index, sunshine duration, sunrise, and sunset from Open-Meteo when online and location is available.
